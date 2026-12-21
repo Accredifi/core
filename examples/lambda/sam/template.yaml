@@ -1,0 +1,44 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Generic Accredifi Core Lambda verifier. No public HTTP endpoint.
+
+Parameters:
+  Architecture:
+    Type: String
+    Default: arm64
+    AllowedValues: [arm64, x86_64]
+  ArtifactPath:
+    Type: String
+    Description: Path to the unzipped Cargo Lambda output containing the bootstrap binary.
+
+Resources:
+  VerificationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: accredifi-verify
+      Runtime: provided.al2023
+      Handler: bootstrap
+      Architectures: [!Ref Architecture]
+      MemorySize: 256
+      Timeout: 5
+      CodeUri: !Ref ArtifactPath
+      Tracing: PassThrough
+      Policies:
+        - AWSLambdaBasicExecutionRole
+
+  InvokePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Least-privilege invoke access for the Accredifi verifier.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !GetAtt VerificationFunction.Arn
+
+Outputs:
+  FunctionArn:
+    Value: !GetAtt VerificationFunction.Arn
+  FunctionName:
+    Value: !Ref VerificationFunction

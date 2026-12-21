@@ -1,0 +1,141 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validate:
+    name: workspace validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: "1.85"
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  lambda-artifacts:
+    name: lambda ${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            rust_target: aarch64-unknown-linux-gnu
+            lambda_flag: --arm64
+            expected_elf: "ARM aarch64"
+            artifact: accredifi-lambda-linux-arm64.zip
+          - arch: x86_64
+            rust_target: x86_64-unknown-linux-gnu
+            lambda_flag: --x86-64
+            expected_elf: "x86-64"
+            artifact: accredifi-lambda-linux-x86_64.zip
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: "1.85"
+          targets: ${{ matrix.rust_target }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: "0.16.0"
+      - name: Install cargo-lambda
+        run: |
+          curl -sSfL -o cargo-lambda.tar.gz \
+            https://github.com/cargo-lambda/cargo-lambda/releases/download/v1.9.2/cargo-lambda-v1.9.2.x86_64-unknown-linux-musl.tar.gz
+          echo "b5c258c424ebaef39541c3641f33c51137ee6c426016f365628fedb2c737271d  cargo-lambda.tar.gz" | sha256sum -c
+          tar -xzf cargo-lambda.tar.gz
+          sudo install -m 0755 cargo-lambda /usr/local/bin/cargo-lambda
+      - run: cargo lambda build -p accredifi-lambda --bin accredifi-lambda --release --locked ${{ matrix.lambda_flag }} --output-format zip
+      - name: Validate and stage release zip
+        run: |
+          zip_path="target/lambda/accredifi-lambda/bootstrap.zip"
+          test -f "$zip_path"
+          test "$(unzip -Z1 "$zip_path")" = "bootstrap"
+          rm -rf /tmp/verify-lambda
+          mkdir -p /tmp/verify-lambda
+          unzip -qo "$zip_path" -d /tmp/verify-lambda
+          test -x /tmp/verify-lambda/bootstrap
+          file /tmp/verify-lambda/bootstrap
+          file /tmp/verify-lambda/bootstrap | grep -q "${{ matrix.expected_elf }}"
+          cp "$zip_path" "${{ matrix.artifact }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
+
+  package:
+    name: checksum and bundle artefacts
+    needs: [validate, lambda-artifacts]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - name: Verify archives and generate checksums
+        run: |
+          test -f accredifi-lambda-linux-arm64.zip
+          test -f accredifi-lambda-linux-x86_64.zip
+          sha256sum accredifi-lambda-linux-arm64.zip accredifi-lambda-linux-x86_64.zip > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accredifi-lambda-release-bundle
+          path: |
+            accredifi-lambda-linux-arm64.zip
+            accredifi-lambda-linux-x86_64.zip
+            SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    name: publish GitHub release assets
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: accredifi-lambda-release-bundle
+      - name: Verify checksums before publishing
+        run: sha256sum -c SHA256SUMS
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          artifact-name: accredifi-core-sbom.spdx.json
+          output-file: accredifi-core-sbom.spdx.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            accredifi-lambda-linux-arm64.zip
+            accredifi-lambda-linux-x86_64.zip
+            SHA256SUMS
+            accredifi-core-sbom.spdx.json
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        with:
+          files: |
+            accredifi-lambda-linux-arm64.zip
+            accredifi-lambda-linux-x86_64.zip
+            SHA256SUMS
+            accredifi-core-sbom.spdx.json
+          fail_on_unmatched_files: true

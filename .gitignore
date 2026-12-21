@@ -1,0 +1,7 @@
+/target
+/fuzz/target
+**/*.rs.bk
+.DS_Store
+/crates/accredifi-wasm/pkg
+node_modules
+Cargo.lock.bak

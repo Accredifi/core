@@ -1,0 +1,23 @@
+[package]
+name = "accredifi-core"
+description = "Privacy-preserving digital asset verification primitives"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+accredifi-bitcoin.workspace = true
+accredifi-ethereum.workspace = true
+thiserror.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }
+
+[dev-dependencies]
+serde_json.workspace = true

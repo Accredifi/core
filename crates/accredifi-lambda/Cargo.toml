@@ -1,0 +1,36 @@
+[package]
+name = "accredifi-lambda"
+description = "AWS Lambda adapter for Accredifi Core signature verification"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lib]
+name = "accredifi_lambda"
+path = "src/lib.rs"
+
+[[bin]]
+name = "accredifi-lambda"
+path = "src/main.rs"
+
+[[example]]
+name = "invoke"
+path = "examples/invoke.rs"
+
+[dependencies]
+accredifi-core.workspace = true
+lambda_runtime = "1.5.1"
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["macros", "rt"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "json", "std"] }
+
+[dev-dependencies]
+accredifi-bitcoin.workspace = true
+accredifi-ethereum.workspace = true
+serde_json.workspace = true

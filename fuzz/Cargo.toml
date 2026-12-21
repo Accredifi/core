@@ -1,0 +1,51 @@
+[package]
+name = "accredifi-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+accredifi-bitcoin = { path = "../crates/accredifi-bitcoin" }
+accredifi-ethereum = { path = "../crates/accredifi-ethereum" }
+accredifi-core = { path = "../crates/accredifi-core" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "address"
+path = "fuzz_targets/address.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xpub"
+path = "fuzz_targets/xpub.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "signature"
+path = "fuzz_targets/signature.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "challenge"
+path = "fuzz_targets/challenge.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ethereum"
+path = "fuzz_targets/ethereum.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

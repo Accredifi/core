@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/accredifi-bitcoin",
+    "crates/accredifi-ethereum",
+    "crates/accredifi-core",
+    "crates/accredifi-wasm",
+    "crates/accredifi-lambda",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Accredifi/core"
+homepage = "https://github.com/Accredifi/core"
+authors = ["Accredifi"]
+
+[workspace.dependencies]
+accredifi-bitcoin = { version = "0.1.0", path = "crates/accredifi-bitcoin" }
+accredifi-ethereum = { version = "0.1.0", path = "crates/accredifi-ethereum" }
+accredifi-core = { version = "0.1.0", path = "crates/accredifi-core" }
+bitcoin = { version = "0.32.103", default-features = false, features = ["std", "secp-recovery"] }
+secp256k1 = { version = "0.29.100", default-features = false, features = ["std", "recovery"] }
+tiny-keccak = { version = "2", features = ["keccak"] }
+bip322 = "=0.0.12"
+thiserror = "2"
+zeroize = { version = "1", features = ["derive"] }
+base64 = "0.23"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.3"
+wasm-bindgen = "0.2"

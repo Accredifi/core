@@ -1,0 +1,25 @@
+[package]
+name = "accredifi-bitcoin"
+description = "Bitcoin address, derivation, and signature verification for Accredifi Core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+bitcoin.workspace = true
+bip322.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+base64.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+bitcoin.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
